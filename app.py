@@ -1,0 +1,20 @@
+import streamlit as st, pandas as pd
+st.set_page_config(page_title="QuickDash Night Dashboard",layout="wide")
+st.title("QuickDash - Should We Keep 12AM-4AM Open?")
+df=pd.read_csv("delivered_with_margin.csv",parse_dates=["created_ist"])
+df=df[df["created_ist"]>="2026-09-28"]
+night=df[df["is_night"]==True]; day=df[df["is_night"]==False]
+c1,c2,c3,c4=st.columns(4)
+c1.metric("Night Share %",round(len(night)/len(df)*100,1))
+c2.metric("Night AOV",round(night["gmv"].mean()))
+c3.metric("Night Margin/Order",round(night["margin"].mean(),1))
+c4.metric("Day Margin/Order",round(day["margin"].mean(),1))
+st.subheader("Night Orders by City")
+st.bar_chart(night.groupby("city_clean").size())
+st.subheader("Margin by Hour (Night)")
+st.bar_chart(night.groupby("hour")["margin"].mean())
+st.subheader("Weekly Night Orders")
+night=night.copy(); night["week"]=night["created_ist"].dt.to_period("W").apply(lambda r:r.start_time)
+st.line_chart(night.groupby("week").size())
+st.subheader("Recommendation")
+st.write("Night is loss-making today (-Rs21/order) but demand and repeat are growing. Do not shut down. Fix store cost, improve on-time, test free delivery carefully.")
